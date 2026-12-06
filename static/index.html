@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kripto Trend Radarı</title>
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" id="brandTfBadge">15m</div>
+        <div>
+          <h1>Kripto Trend Radarı</h1>
+          <p class="subtitle">1m / 5m / 15m çok değişkenli net trend tarayıcı · Tek mum tuzak filtresi · Küçük kasa risk hesabı</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="toggleCalcBtn" class="btn btn-outline" type="button">
+          <span class="icon">🧮</span>
+          <span>Kasa &amp; Risk Hesaplayıcı</span>
+        </button>
+        <button id="scanNowBtn" class="btn btn-primary" type="button">
+          <span class="spinner hidden" id="scanSpinner"></span>
+          <span id="scanBtnText">Şimdi Tara</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="controls-bar">
+      <div class="control-group">
+        <label>Zaman Dilimi</label>
+        <div class="tf-selector" id="tfSelector">
+          <button type="button" class="tf-btn" data-tf="1m">1m</button>
+          <button type="button" class="tf-btn" data-tf="5m">5m</button>
+          <button type="button" class="tf-btn active" data-tf="15m">15m</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="exchangeSelect">Borsa</label>
+        <select id="exchangeSelect">
+          <option value="bybit_futures" selected>Bybit Futures (Linear)</option>
+          <option value="binance_futures">Binance Futures (USDT-M)</option>
+          <option value="binance_spot">Binance Spot (USDT)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="minVolumeSelect">Min 24s Hacim</label>
+        <select id="minVolumeSelect">
+          <option value="5000000">5M $</option>
+          <option value="10000000">10M $</option>
+          <option value="20000000" selected>20M $</option>
+          <option value="50000000">50M $</option>
+          <option value="100000000">100M $</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="limitSelect">Coin Sayısı</label>
+        <select id="limitSelect">
+          <option value="40">İlk 40</option>
+          <option value="60" selected>İlk 60</option>
+          <option value="80">İlk 80</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="autoRefreshSelect">Oto-Yenileme</label>
+        <select id="autoRefreshSelect">
+          <option value="0" selected>Kapalı</option>
+          <option value="60">1 dk</option>
+          <option value="180">3 dk</option>
+          <option value="300">5 dk</option>
+        </select>
+      </div>
+
+      <div class="toggles-group">
+        <label class="switch-label">
+          <input type="checkbox" id="onlyClearToggle" checked />
+          <span>Sadece Net Trendler</span>
+        </label>
+        <label class="switch-label">
+          <input type="checkbox" id="hideTrapsToggle" checked />
+          <span>Tek Mum Tuzaklarını Gizle</span>
+        </label>
+        <label class="switch-label">
+          <input type="checkbox" id="requireHtfToggle" />
+          <span id="htfToggleText">1H Uyumu Şart</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Taranan Coin</span>
+        <strong class="kpi-value" id="kpiScanned">—</strong>
+      </div>
+      <div class="kpi-card kpi-up">
+        <span class="kpi-label">Net Yükseliş (LONG)</span>
+        <strong class="kpi-value" id="kpiUp">—</strong>
+      </div>
+      <div class="kpi-card kpi-down">
+        <span class="kpi-label">Net Düşüş (SHORT)</span>
+        <strong class="kpi-value" id="kpiDown">—</strong>
+      </div>
+      <div class="kpi-card kpi-warn">
+        <span class="kpi-label">Elenen Tuzak</span>
+        <strong class="kpi-value" id="kpiTraps">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Son Güncelleme</span>
+        <strong class="kpi-value kpi-small" id="kpiUpdated">Tarama bekleniyor</strong>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <main class="main-panel">
+        <div class="toolbar">
+          <div class="tabs" id="filterTabs">
+            <button class="tab active" data-tab="clear" type="button">Net Trendler</button>
+            <button class="tab" data-tab="up" type="button">Yükseliş (LONG)</button>
+            <button class="tab" data-tab="down" type="button">Düşüş (SHORT)</button>
+            <button class="tab" data-tab="developing" type="button">Gelişen</button>
+            <button class="tab" data-tab="traps" type="button">Tuzaklar</button>
+            <button class="tab" data-tab="all" type="button">Tümü</button>
+          </div>
+
+          <div class="toolbar-right">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Coin ara (ör. SOL, BTC, SUI)..."
+            />
+            <select id="sortSelect" class="sort-select" aria-label="Sıralama">
+              <option value="score">Trend Skoru</option>
+              <option value="adx">ADX Gücü</option>
+              <option value="volume">24s Hacim</option>
+              <option value="change">24s Değişim %</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner hidden"></div>
+
+        <div class="table-header">
+          <div>Coin</div>
+          <div>Karar</div>
+          <div>Skor</div>
+          <div>Fiyat &amp; 24s</div>
+          <div>24s Hacim</div>
+          <div>Yapı</div>
+          <div id="htfColHeader">1H</div>
+          <div>ADX / RSI</div>
+          <div>Aşama</div>
+          <div class="text-right">İşlem</div>
+        </div>
+
+        <div id="coinList" class="coin-list">
+          <div class="empty-state">Veriler yükleniyor...</div>
+        </div>
+      </main>
+
+      <aside id="calcDrawer" class="calc-drawer">
+        <div class="calc-header">
+          <div>
+            <h2>Kasa &amp; Risk Hesaplayıcı</h2>
+            <p id="calcSymbolHint" class="calc-sub">Bir coin seçip "Hesapla" diyebilir veya manuel girebilirsiniz</p>
+          </div>
+          <button id="closeCalcBtn" class="icon-btn" type="button" title="Paneli kapat">✕</button>
+        </div>
+
+        <div class="calc-form">
+          <div class="calc-row-2">
+            <div class="field">
+              <label for="calcBankroll">Kasa (USDT)</label>
+              <input id="calcBankroll" type="number" step="any" min="1" value="100" />
+            </div>
+            <div class="field">
+              <label for="calcRiskPct">Risk (%)</label>
+              <input id="calcRiskPct" type="number" step="0.1" min="0.1" max="50" value="2" />
+            </div>
+          </div>
+
+          <div class="preset-row">
+            <span class="preset-label">Hızlı Risk:</span>
+            <button type="button" class="preset-btn" data-risk="1">%1</button>
+            <button type="button" class="preset-btn" data-risk="1.5">%1.5</button>
+            <button type="button" class="preset-btn" data-risk="2">%2</button>
+            <button type="button" class="preset-btn" data-risk="3">%3</button>
+          </div>
+
+          <div class="direction-toggle">
+            <button type="button" id="dirLongBtn" class="dir-btn active-long">LONG (Yükseliş)</button>
+            <button type="button" id="dirShortBtn" class="dir-btn">SHORT (Düşüş)</button>
+          </div>
+
+          <div class="calc-row-2">
+            <div class="field">
+              <label for="calcEntry">Giriş Fiyatı</label>
+              <input id="calcEntry" type="number" step="any" min="0" placeholder="ör. 142.50" />
+            </div>
+            <div class="field">
+              <label for="calcStop">Stop Fiyatı</label>
+              <input id="calcStop" type="number" step="any" min="0" placeholder="ör. 139.80" />
+            </div>
+          </div>
+
+          <div class="calc-row-2">
+            <div class="field">
+              <label for="calcTp">Hedef / TP (Opsiyonel)</label>
+              <input id="calcTp" type="number" step="any" min="0" placeholder="ör. 149.00" />
+            </div>
+            <div class="field">
+              <label for="calcFee">Komisyon (% tek yön)</label>
+              <input id="calcFee" type="number" step="0.01" min="0" max="1" value="0.05" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="leverage-head">
+              <label for="calcLeverage">Kaldıraç</label>
+              <strong id="leverageValueLabel">3x</strong>
+            </div>
+            <input id="calcLeverage" type="range" min="1" max="20" step="1" value="3" />
+            <div class="leverage-ticks">
+              <span>1x</span><span>5x</span><span>10x</span><span>15x</span><span>20x</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="calcAlerts" class="calc-alerts"></div>
+
+        <div id="calcResults" class="calc-results">
+          <div class="result-item">
+            <span>Net Maksimum Zarar (Komisyon Dahil)</span>
+            <strong id="resMaxLoss">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Önerilen Pozisyon Büyüklüğü</span>
+            <strong id="resPosition">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Coin Miktarı</span>
+            <strong id="resQty">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Gerekli Marjin</span>
+            <strong id="resMargin">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Stop Mesafesi</span>
+            <strong id="resStopDist">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Gidiş-Dönüş Komisyon Yükü</span>
+            <strong id="resFees">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Risk / Ödül (Net R:R)</span>
+            <strong id="resRR">—</strong>
+          </div>
+          <div class="result-item">
+            <span>Net Potansiyel Kâr</span>
+            <strong id="resProfit">—</strong>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=5"></script>
+</body>
+</html>
