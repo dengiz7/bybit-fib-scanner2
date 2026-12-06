@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: kripto-trend-radari
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: TG_EXCHANGE
+        value: bybit_futures
+      - key: TG_TIMEFRAMES
+        value: 15m
+      - key: TG_MIN_SCORE
+        value: "82"
+      - key: TG_REQUIRE_HTF
+        value: "true"
+      - key: TG_ONLY_READY
+        value: "true"
+      - key: TG_SCAN_INTERVAL
+        value: "180"
+      - key: TG_COOLDOWN_MINUTES
+        value: "90"
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: ACCESS_PASSWORD
+        sync: false
